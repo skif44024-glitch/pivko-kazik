@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пивко-казик — Fast Games</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #070b14 !important;
+            color: #f1f5f9 !important;
+            color-scheme: dark;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+        }
+        html.winter-theme, html.winter-theme body {
+            background-color: #091628 !important;
+            color: #e8f6ff !important;
+        }
+        html.winter-theme .glass-panel {
+            background: rgba(14, 34, 59, 0.86);
+            border-color: rgba(186, 230, 253, 0.24);
+            box-shadow: 0 14px 36px rgba(2, 132, 199, 0.14);
+        }
+        html.winter-theme .game-card {
+            background: linear-gradient(160deg, rgba(18, 44, 76, 0.96) 0%, rgba(8, 22, 42, 0.98) 100%);
+            border-color: rgba(186, 230, 253, 0.24);
+        }
+        html.winter-theme .mine-tile {
+            background: linear-gradient(145deg, #1d4ed8, #0f294a);
+            border-color: rgba(186, 230, 253, 0.28);
+        }
+        .winter-toggle-track {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            border-radius: 9999px;
+            background: rgba(148, 163, 184, 0.32);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        html.winter-theme .winter-toggle-track {
+            background: linear-gradient(135deg, #38bdf8, #bae6fd);
+            border-color: rgba(224, 242, 254, 0.8);
+        }
+        .winter-toggle-thumb {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #f8fafc;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            transition: transform 0.2s ease;
+        }
+        html.winter-theme .winter-toggle-thumb {
+            transform: translateX(20px);
+        }
+        #snowfallCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 45;
+        }
+        .game-card {
+            background: linear-gradient(160deg, rgba(20, 29, 49, 0.96) 0%, rgba(10, 15, 28, 0.98) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            color: #f1f5f9;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .game-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(34, 211, 238, 0.45);
+            box-shadow: 0 24px 60px rgba(6, 182, 212, 0.14);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 100%);
+            color: #04101d;
+            box-shadow: 0 10px 25px rgba(34, 211, 238, 0.25);
+        }
+        .btn-primary:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+        .btn-cashout {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #03150e;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.28);
+        }
+        .mine-tile {
+            aspect-ratio: 1 / 1;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 18px rgba(0, 0, 0, 0.35);
+            transition: transform 0.14s ease, border-color 0.14s ease, background 0.2s ease;
+        }
+        .mine-tile:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            border-color: rgba(34, 211, 238, 0.55);
+        }
+        .mine-tile.revealed-star {
+            background: radial-gradient(circle at 30% 30%, rgba(250, 204, 21, 0.28), rgba(16, 185, 129, 0.16) 65%, rgba(15, 23, 42, 0.95));
+            border-color: rgba(250, 204, 21, 0.65);
+            box-shadow: 0 0 22px rgba(250, 204, 21, 0.25);
+        }
+        .mine-tile.revealed-mine {
+            background: radial-gradient(circle at 35% 35%, rgba(244, 63, 94, 0.55), rgba(69, 10, 10, 0.96));
+            border-color: rgba(251, 113, 133, 0.9);
+            box-shadow: 0 0 30px rgba(244, 63, 94, 0.5);
+        }
+        .mine-tile.dimmed {
+            opacity: 0.42;
+        }
+        .mine-svg {
+            width: 78%;
+            height: 78%;
+            filter: drop-shadow(0 0 9px rgba(244, 63, 94, 0.35)) drop-shadow(0 5px 10px rgba(0, 0, 0, 0.65));
+        }
+        .star-svg {
+            width: 68%;
+            height: 68%;
+            filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.48));
+        }
+        .slot-icon-svg {
+            width: 72px;
+            height: 72px;
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
+        }
+        .slot-win-glow {
+            box-shadow: 0 0 28px rgba(16, 185, 129, 0.45), inset 0 0 18px rgba(16, 185, 129, 0.2);
+            border-color: rgba(52, 211, 153, 0.85) !important;
+        }
+        /* Вертикальная лента прокрутки для барабанов слотов */
+        .reel-window {
+            position: relative;
+            overflow: hidden;
+            height: 144px;
+        }
+        .reel-strip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            will-change: transform;
+            transition: transform 0.65s cubic-bezier(0.14, 0.88, 0.26, 1);
+        }
+        .reel-cell {
+            height: 144px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .reel-blur .slot-icon-svg {
+            filter: blur(2.2px) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.65));
+            transform: scaleY(1.14);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.45) rotate(-12deg); opacity: 0; }
+            75% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .pop-in {
+            animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes welcomeScreenPop {
+            0% { opacity: 0; transform: scale(0.9); }
+            18% { opacity: 1; transform: scale(1); }
+            82% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.04); }
+        }
+        .welcome-overlay-anim {
+            animation: welcomeScreenPop 2s ease-in-out forwards;
+        }
+        #planeCanvas {
+            display: block;
+            width: 100%;
+            height: 400px;
+            border-radius: 16px;
+        }
+        #slotsFireworksCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 60;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-400 selection:text-slate-950">
+    <canvas id="snowfallCanvas" class="hidden"></canvas>
+    <canvas id="slotsFireworksCanvas" class="hidden"></canvas>
+
+    <!-- Full-screen Welcome Overlay (2 seconds) -->
+    <div id="welcomeOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center px-6 bg-slate-950/95 backdrop-blur-lg pointer-events-none">
+        <div class="text-center max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-400/15 border border-cyan-400/30 text-cyan-300 text-xs font-extrabold uppercase tracking-widest mb-4">
+                Пивко-казик
+            </div>
+            <h2 id="welcomeOverlayTitle" class="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-[0_0_30px_rgba(34,211,238,0.35)]"></h2>
+        </div>
+    </div>
+
+    <!-- Registration Gate -->
+    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-slate-950/95 backdrop-blur-md">
+        <div class="glass-panel w-full max-w-md rounded-2xl p-6 sm:p-7 border border-cyan-400/25 shadow-2xl">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-md bg-amber-400/15 text-amber-300 border border-amber-400/30">Профили</span>
+                    <span class="text-xs font-bold text-slate-400">Пивко-казик</span>
+                </div>
+                <div class="inline-flex p-0.5 rounded-lg bg-slate-900 border border-white/10 text-xs font-bold">
+                    <button id="authTabRegister" type="button" onclick="setAuthMode('register')" class="px-2.5 py-1 rounded-md bg-cyan-400 text-slate-950">Регистрация</button>
+                    <button id="authTabLogin" type="button" onclick="setAuthMode('login')" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white">Вход</button>
+                </div>
+            </div>
+            <h2 id="authTitle" class="text-2xl font-black text-white mb-1">Создание профиля</h2>
+            <p id="authSubtitle" class="text-sm text-slate-400 mb-5">Введите имя и пароль. Пароль не может быть только из букв и должен содержать <span class="text-cyan-300 font-bold">67</span>.</p>
+
+            <form id="registerForm" onsubmit="submitRegistration(event)" class="space-y-4">
+                <div>
+                    <label for="regNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Имя игрока</label>
+                    <input id="regNameInput" type="text" required minlength="2" maxlength="24" placeholder="Например, Алекс"
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white font-semibold focus:outline-none focus:border-cyan-400">
+                </div>
+
+                <div>
+                    <label for="regPasswordInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Пароль</label>
+                    <input id="regPasswordInput" type="password" required minlength="4" placeholder="Например, beer67"
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white font-semibold focus:outline-none focus:border-cyan-400">
+                    <p id="regHint" class="text-xs text-slate-400 mt-1.5">Обязательно: не только буквы + наличие сочетания <span class="text-amber-300 font-bold">67</span>.</p>
+                </div>
+
+                <div id="savedProfilesWrap" class="hidden pt-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Сохранённые профили</div>
+                    <div id="savedProfilesList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div id="regErrorBox" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-200 text-xs font-semibold"></div>
+
+                <button id="authSubmitBtn" type="submit" class="btn-primary w-full py-3 rounded-xl font-black text-sm transition">
+                    Зарегистрироваться и войти →
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="appShell" class="max-w-6xl mx-auto px-4 py-5 sm:px-6 lg:px-8 opacity-0 pointer-events-none transition-opacity duration-300">
+        <!-- Header -->
+        <header class="glass-panel rounded-2xl px-4 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div class="flex items-center gap-3">
+                <button id="menuBtn" onclick="goToMenu()" class="hidden px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-sm font-semibold text-slate-100 transition">
+                    ← Меню
+                </button>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 border border-amber-400/30">Fast Games</span>
+                        <h1 id="headerTitle" class="text-lg sm:text-xl font-black tracking-tight text-white">Пивко-казик</h1>
+                        <span id="playerBadge" class="hidden text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/30"></span>
+                    </div>
+                    <p id="headerSubtitle" class="text-xs sm:text-sm text-slate-400">Выберите мини-игру или откройте вкладку «Стандартные»</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <div class="px-4 py-2 rounded-xl bg-slate-900/90 border border-amber-400/30 flex items-center gap-2">
+                    <span class="text-amber-400 text-base">🪙</span>
+                    <span id="balanceDisplay" class="font-extrabold text-sm sm:text-base text-amber-300 tabular-nums">50.00</span>
+                </div>
+                <button id="winterBtn" type="button" role="switch" aria-checked="false" onclick="toggleWinterTheme()" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-xs sm:text-sm font-semibold text-slate-200 transition flex items-center gap-2" title="Зимняя тема">
+                    <span>❄️ Зима</span>
+                    <span class="winter-toggle-track"><span class="winter-toggle-thumb"></span></span>
+                </button>
+                <button id="soundBtn" onclick="toggleSound()" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-xs sm:text-sm font-semibold text-slate-200 transition" title="Звук">
+                    🔊 Звук
+                </button>
+                <button id="logoutBtn" onclick="logoutProfile()" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/40 text-xs sm:text-sm font-semibold text-slate-200 hover:text-rose-200 transition" title="Сменить профиль">
+                    Выйти
+                </button>
+            </div>
+        </header>
+
+        <!-- Toast / Message Banner -->
+        <div id="toastBanner" class="hidden mb-5 px-4 py-3 rounded-xl border text-sm font-semibold transition"></div>
+
+        <!-- MAIN MENU -->
+        <section id="menuView">
+            <div id="welcomeBanner" class="hidden glass-panel rounded-2xl px-4 py-3 mb-4 border border-cyan-400/25 flex items-center justify-between gap-3">
+                <p id="welcomeText" class="text-sm sm:text-base font-bold text-cyan-200"></p>
+                <span class="text-xs font-semibold text-slate-400">Пивко-казик</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="inline-flex p-1 rounded-xl bg-slate-900/90 border border-white/10">
+                    <button id="tabGames" onclick="switchTab('games')" class="px-4 py-2 rounded-lg text-sm font-bold bg-cyan-400 text-slate-950 transition">
+                        Мини-игры
+                    </button>
+                    <button id="tabStandard" onclick="switchTab('standard')" class="px-4 py-2 rounded-lg text-sm font-bold text-slate-300 hover:text-white transition">
+                        Стандартные
+                    </button>
+                </div>
+                <div id="refillMenuWrap" class="hidden">
+                    <button onclick="refillBalance()" class="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-sm font-bold transition">
+                        + Пополнить до 50 монет
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab: Мини-игры -->
+            <div id="tabGamesContent" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Mines Card -->
+                <div class="game-card rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="rounded-xl overflow-hidden border border-white/10 mb-4 bg-slate-950 relative">
+                            <svg viewBox="0 0 480 190" class="w-full h-44 object-cover" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="minesCoverBg" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#090d1a"/>
+                                        <stop offset="55%" stop-color="#17193b"/>
+                                        <stop offset="100%" stop-color="#082f49"/>
+                                    </linearGradient>
+                                    <radialGradient id="minesAura" cx="50%" cy="50%" r="55%">
+                                        <stop offset="0%" stop-color="#facc15" stop-opacity="0.38"/>
+                                        <stop offset="60%" stop-color="#f43f5e" stop-opacity="0.14"/>
+                                        <stop offset="100%" stop-color="#090d1a" stop-opacity="0"/>
+                                    </radialGradient>
+                                    <radialGradient id="coverMineBall" cx="35%" cy="30%" r="70%">
+                                        <stop offset="0%" stop-color="#cbd5e1"/>
+                                        <stop offset="50%" stop-color="#334155"/>
+                                        <stop offset="100%" stop-color="#090d16"/>
+                                    </radialGradient>
+                                </defs>
+                                <rect width="480" height="190" fill="url(#minesCoverBg)"/>
+                                <ellipse cx="240" cy="96" rx="205" ry="78" fill="url(#minesAura)"/>
+                                <!-- Сетка-фон в стиле поля 5x5 -->
+                                <g opacity="0.16" stroke="#94a3b8" stroke-width="1">
+                                    <line x1="80" y1="0" x2="80" y2="190"/><line x1="160" y2="0" x2="160" y2="190"/>
+                                    <line x1="240" y1="0" x2="240" y2="190"/><line x1="320" y2="0" x2="320" y2="190"/>
+                                    <line x1="400" y1="0" x2="400" y2="190"/><line x1="0" y1="63" x2="480" y2="63"/>
+                                    <line x1="0" y1="126" x2="480" y2="126"/>
+                                </g>
+                                <!-- Карточки-плитки -->
+                                <rect x="44" y="34" width="112" height="122" rx="18" fill="#0f172a" stroke="#facc15" stroke-opacity="0.55" stroke-width="2"/>
+                                <polygon points="100,63 108,81 128,84 114,98 118,118 100,108 82,118 86,98 72,84 92,81" fill="#facc15" stroke="#fef9c3" stroke-width="1.6"/>
+                                <rect x="184" y="24" width="112" height="142" rx="18" fill="#111827" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="2"/>
+                                <text x="240" y="92" text-anchor="middle" fill="#38bdf8" font-size="28" font-weight="900">×1.03+</text>
+                                <text x="240" y="124" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="700">MINES 5×5</text>
+                                <rect x="324" y="34" width="112" height="122" rx="18" fill="#1f0d18" stroke="#fb7185" stroke-opacity="0.65" stroke-width="2"/>
+                                <g stroke="#f1f5f9" stroke-width="3.4" stroke-linecap="round">
+                                    <line x1="380" y1="58" x2="380" y2="66"/><line x1="380" y1="124" x2="380" y2="132"/>
+                                    <line x1="343" y1="95" x2="351" y2="95"/><line x1="409" y1="95" x2="417" y2="95"/>
+                                    <line x1="354" y1="69" x2="360" y2="75"/><line x1="400" y1="115" x2="406" y2="121"/>
+                                    <line x1="406" y1="69" x2="400" y2="75"/><line x1="360" y1="115" x2="354" y2="121"/>
+                                </g>
+                                <circle cx="380" cy="95" r="19" fill="url(#coverMineBall)" stroke="#f8fafc" stroke-width="1.5"/>
+                                <path d="M366 95 Q380 86 394 95" fill="none" stroke="#fb7185" stroke-width="1.8" opacity="0.75"/>
+                                <circle cx="380" cy="95" r="6.5" fill="#f43f5e"/>
+                                <circle cx="373" cy="87" r="2.8" fill="#ffffff" opacity="0.55"/>
+                            </svg>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <h2 class="text-xl font-black text-white">Мины (Mines)</h2>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">×1.03+</span>
+                        </div>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-5">
+                            Поле 5×5, по умолчанию 2 мины. Раскрывайте звёзды, меняйте число мин и разгоняйте множитель.
+                        </p>
+                    </div>
+                    <button onclick="openGame('mines')" class="btn-primary w-full py-3 rounded-xl font-extrabold text-sm transition">
+                        Играть в Мины →
+                    </button>
+                </div>
+
+                <!-- Plane Card -->
+                <div class="game-card rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="rounded-xl overflow-hidden border border-white/10 mb-4 bg-sky-400 relative">
+                            <svg viewBox="0 0 480 190" class="w-full h-44 object-cover" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="skyCoverGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#0284c7"/>
+                                        <stop offset="60%" stop-color="#38bdf8"/>
+                                        <stop offset="100%" stop-color="#e0f2fe"/>
+                                    </linearGradient>
+                                    <linearGradient id="seaCoverGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#0369a1"/>
+                                        <stop offset="100%" stop-color="#0c4a6e"/>
+                                    </linearGradient>
+                                    <linearGradient id="planeCoverBody" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#fca5a5"/>
+                                        <stop offset="45%" stop-color="#ef4444"/>
+                                        <stop offset="100%" stop-color="#991b1b"/>
+                                    </linearGradient>
+                                </defs>
+                                <rect width="480" height="146" fill="url(#skyCoverGrad)"/>
+                                <circle cx="420" cy="46" r="32" fill="#fde047" opacity="0.35"/>
+                                <circle cx="420" cy="46" r="22" fill="#fde047"/>
+                                <!-- Облака -->
+                                <path d="M55 56 Q72 34 98 46 Q122 38 136 58 Q148 68 132 76 L56 76 Q42 68 55 56 Z" fill="#ffffff" opacity="0.9"/>
+                                <path d="M295 42 Q310 26 330 34 Q348 28 358 44 L300 44 Z" fill="#ffffff" opacity="0.8"/>
+                                <!-- Бонусы и мина на обложке -->
+                                <circle cx="110" cy="112" r="14" fill="#10b981" stroke="#fff" stroke-width="2"/>
+                                <text x="110" y="116" text-anchor="middle" fill="#042f2e" font-size="11" font-weight="900">+10</text>
+                                <circle cx="388" cy="114" r="14" fill="#f59e0b" stroke="#fff" stroke-width="2"/>
+                                <text x="388" y="118" text-anchor="middle" fill="#451a03" font-size="11" font-weight="900">×3</text>
+                                <!-- Море и острова -->
+                                <rect y="146" width="480" height="44" fill="url(#seaCoverGrad)"/>
+                                <ellipse cx="95" cy="152" rx="76" ry="15" fill="#16a34a"/>
+                                <rect x="42" y="143" width="106" height="6" rx="3" fill="#4ade80"/>
+                                <ellipse cx="385" cy="154" rx="68" ry="13" fill="#15803d"/>
+                                <rect x="338" y="145" width="94" height="5" rx="2.5" fill="#4ade80"/>
+                                <!-- След и кукурузник -->
+                                <path d="M105 96 Q170 94 206 84" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.75"/>
+                                <g transform="translate(248, 78) rotate(-14) scale(1.22, 0.92)">
+                                    <!-- Стойки и расчалки биплана -->
+                                    <line x1="-12" y1="-12" x2="-12" y2="11" stroke="#450a0a" stroke-width="2"/>
+                                    <line x1="16" y1="-12" x2="16" y2="11" stroke="#450a0a" stroke-width="2"/>
+                                    <line x1="-12" y1="-12" x2="16" y2="11" stroke="#fef2f2" stroke-width="0.9" opacity="0.7"/>
+                                    <line x1="16" y1="-12" x2="-12" y2="11" stroke="#fef2f2" stroke-width="0.9" opacity="0.7"/>
+                                    <!-- Верхнее и нижнее крыло -->
+                                    <rect x="-26" y="-21" width="56" height="8" rx="4" fill="#fee2e2" stroke="#7f1d1d" stroke-width="1.6"/>
+                                    <rect x="-27" y="11" width="48" height="6.8" rx="3.4" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.6"/>
+                                    <!-- Фюзеляж -->
+                                    <path d="M-48 -4.5 Q-26 -14.5 16 -12 Q39 -10.5 46 0 Q39 10.5 16 12 Q-26 14.5 -48 4.5 Z" fill="url(#planeCoverBody)" stroke="#7f1d1d" stroke-width="2"/>
+                                    <!-- Кремовая полоса и кабина -->
+                                    <path d="M-39 0 L37 0" stroke="#fef3c7" stroke-width="3.6" opacity="0.9"/>
+                                    <path d="M-6 -9.5 Q5 -17 16 -9.5 Z" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.2"/>
+                                    <!-- Стабилизатор и руль направления -->
+                                    <polygon points="-36,-5 -59,-24 -56,8" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.6"/>
+                                    <line x1="-42" y1="0.5" x2="-60" y2="0.5" stroke="#fca5a5" stroke-width="3" stroke-linecap="round"/>
+                                    <!-- Шасси -->
+                                    <line x1="10" y1="12" x2="19" y2="23" stroke="#1e293b" stroke-width="2.2"/>
+                                    <circle cx="20" cy="24" r="4.5" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.3"/>
+                                    <!-- Кок и винт -->
+                                    <ellipse cx="47" cy="0" rx="5.5" ry="7" fill="#f8fafc" stroke="#7f1d1d" stroke-width="1.4"/>
+                                    <line x1="52" y1="-21" x2="52" y2="21" stroke="#0f172a" stroke-width="3.8" stroke-linecap="round"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <h2 class="text-xl font-black text-white">Самолётик</h2>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-400/15 text-sky-300 border border-sky-400/30">Авто-полёт</span>
+                        </div>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-5">
+                            Жёлтый кукурузник взлетает с земли. Бонусы и множители поднимают его, мины дают −3 ₽, приземляйтесь на острова!
+                        </p>
+                    </div>
+                    <button onclick="openGame('plane')" class="btn-primary w-full py-3 rounded-xl font-extrabold text-sm transition">
+                        Запустить Самолётик →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab: Стандартные (Slots) -->
+            <div id="tabStandardContent" class="hidden space-y-5">
+                <!-- Карточка-обложка слотов в стиле мини-игр -->
+                <div class="game-card rounded-2xl p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                    <div class="md:col-span-5 rounded-xl overflow-hidden border border-white/10 bg-slate-950">
+                        <svg viewBox="0 0 480 180" class="w-full h-40 object-cover" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="slotsCoverBg" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#1e1b4b"/>
+                                    <stop offset="50%" stop-color="#0f172a"/>
+                                    <stop offset="100%" stop-color="#451a03"/>
+                                </linearGradient>
+                            </defs>
+                            <rect width="480" height="180" fill="url(#slotsCoverBg)"/>
+                            <rect x="66" y="24" width="348" height="132" rx="22" fill="#090d16" stroke="#facc15" stroke-width="3"/>
+                            <rect x="88" y="42" width="94" height="96" rx="14" fill="#1e293b" stroke="#fde047" stroke-opacity="0.5"/>
+                            <rect x="193" y="42" width="94" height="96" rx="14" fill="#1e293b" stroke="#fde047" stroke-opacity="0.5"/>
+                            <rect x="298" y="42" width="94" height="96" rx="14" fill="#1e293b" stroke="#fde047" stroke-opacity="0.5"/>
+                            <text x="135" y="106" text-anchor="middle" fill="#fbbf24" font-size="44" font-weight="900">🍺</text>
+                            <text x="240" y="106" text-anchor="middle" fill="#38bdf8" font-size="44" font-weight="900">💎</text>
+                            <text x="345" y="106" text-anchor="middle" fill="#fb7185" font-size="44" font-weight="900">777</text>
+                        </svg>
+                    </div>
+                    <div class="md:col-span-7 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">Вкладка «Стандартные»</span>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">До ×15</span>
+                        </div>
+                        <h2 class="text-2xl font-black text-white">Классические слоты 777</h2>
+                        <p class="text-sm text-slate-400">
+                            Три барабана с плавной прокруткой ленты. 2 одинаковых — ×1.5, три пива — ×4, три семёрки — ×15.
+                        </p>
+                        <button onclick="focusSlotsMachine()" class="btn-primary px-6 py-3 rounded-xl font-extrabold text-sm transition">
+                            К барабанам слотов ↓
+                        </button>
+                    </div>
+                </div>
+
+                <div id="slotsMachineCard" class="game-card rounded-2xl p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h3 class="text-xl font-black text-white">Автомат 777</h3>
+                            <p class="text-sm text-slate-400">Выберите ставку и нажмите «Крутить барабаны».</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="setSlotBet(2)" class="slot-bet-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold">2</button>
+                            <button onclick="setSlotBet(5)" class="slot-bet-btn px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 text-xs font-extrabold">5</button>
+                            <button onclick="setSlotBet(10)" class="slot-bet-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold">10</button>
+                            <button onclick="setSlotBet(25)" class="slot-bet-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold">25</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/90 border border-white/10 rounded-2xl p-5 sm:p-7 mb-5">
+                        <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-lg mx-auto">
+                            <div id="reel0" class="reel-window rounded-2xl bg-gradient-to-b from-slate-800 to-slate-900 border border-amber-400/30 shadow-inner"></div>
+                            <div id="reel1" class="reel-window rounded-2xl bg-gradient-to-b from-slate-800 to-slate-900 border border-amber-400/30 shadow-inner"></div>
+                            <div id="reel2" class="reel-window rounded-2xl bg-gradient-to-b from-slate-800 to-slate-900 border border-amber-400/30 shadow-inner"></div>
+                        </div>
+                        <p id="slotStatus" class="text-center text-sm font-semibold text-slate-300 mt-4">Ставка: <span id="slotBetDisplay" class="text-amber-300 font-extrabold">5.00</span> • Нажмите «Крутить»</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="text-xs text-slate-400 space-y-1">
+                            <div>🍺🍺🍺 ×4 • ⭐×3 • 🍋×5 • 💎×8 • 7️⃣×15</div>
+                            <div>Любые 2 одинаковых символа — ×1.5 от ставки</div>
+                        </div>
+                        <button id="spinBtn" onclick="spinSlots()" class="btn-primary px-8 py-3.5 rounded-xl font-black text-sm sm:text-base transition">
+                            Крутить барабаны
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MINES GAME VIEW -->
+        <section id="minesView" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Controls -->
+            <div class="lg:col-span-4 glass-panel rounded-2xl p-5 space-y-5">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Ставка (монеты)</label>
+                    <input id="betInput" type="number" min="1" step="1" value="10" oninput="updateUI()" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white font-bold focus:outline-none focus:border-cyan-400">
+                    <div class="grid grid-cols-4 gap-2 mt-2">
+                        <button onclick="setBetFraction('min')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">Мин</button>
+                        <button onclick="setBetFraction('half')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">1/2</button>
+                        <button onclick="setBetFraction('double')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">×2</button>
+                        <button onclick="setBetFraction('max')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">Макс</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Количество мин</label>
+                        <span id="minesCountBadge" class="text-xs font-extrabold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">2</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="stepMines(-1)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">−</button>
+                        <select id="minesSelect" onchange="onMinesSelectChange()" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-white font-bold text-center"></select>
+                        <button onclick="stepMines(1)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">+</button>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1.5 mt-2.5" id="quickMinesRow"></div>
+                </div>
+
+                <div class="rounded-xl bg-slate-950/80 border border-white/10 p-3.5 space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Текущий множитель</span>
+                        <span id="currentMultDisplay" class="font-extrabold text-cyan-300">1.00×</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Следующая ★</span>
+                        <span id="nextMultDisplay" class="font-extrabold text-amber-300">1.03×</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Потенциал</span>
+                        <span id="potentialPayoutDisplay" class="font-extrabold text-emerald-400">0.00</span>
+                    </div>
+                </div>
+
+                <button id="startMinesBtn" onclick="startMinesGame()" class="btn-primary w-full py-3.5 rounded-xl font-black text-sm transition">
+                    Начать раунд
+                </button>
+                <button id="cashoutMinesBtn" onclick="cashoutMines()" disabled class="btn-cashout w-full py-3.5 rounded-xl font-black text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    Забрать выигрыш
+                </button>
+
+                <div class="pt-2 border-t border-white/10">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Прогресс множителя</div>
+                    <div id="multPreviewGrid" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
+                </div>
+            </div>
+
+            <!-- Board -->
+            <div class="lg:col-span-8 glass-panel rounded-2xl p-5 flex flex-col justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-black text-white">Поле 5×5</h2>
+                        <p id="minesStatusText" class="text-xs sm:text-sm text-slate-400">Выберите ставку и нажмите «Начать раунд»</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs font-bold">
+                        <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10">★ Открыто: <span id="revealedCountDisplay" class="text-amber-300">0</span></span>
+                        <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10">💣 Мин: <span id="boardMinesDisplay" class="text-rose-400">2</span></span>
+                    </div>
+                </div>
+
+                <div id="minesBoard" class="grid grid-cols-5 gap-2.5 sm:gap-3 max-w-xl mx-auto w-full my-auto py-2"></div>
+            </div>
+        </section>
+
+        <!-- PLANE GAME VIEW -->
+        <section id="planeView" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 glass-panel rounded-2xl p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Ставка (монеты)</label>
+                    <input id="planeBetInput" type="number" min="1" step="1" value="10" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white font-bold focus:outline-none focus:border-cyan-400">
+                    <div class="grid grid-cols-3 gap-2 mt-2">
+                        <button onclick="setPlaneBet(5)" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">5</button>
+                        <button onclick="setPlaneBet(10)" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">10</button>
+                        <button onclick="setPlaneBet(25)" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">25</button>
+                    </div>
+                </div>
+
+                <div class="rounded-xl bg-slate-950/80 border border-white/10 p-3.5 space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Множитель</span>
+                        <span id="planeMultDisplay" class="font-extrabold text-amber-300">1.00×</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Бонус монет</span>
+                        <span id="planeBonusDisplay" class="font-extrabold text-emerald-400">0.00</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Текущий выигрыш</span>
+                        <span id="planePayoutDisplay" class="font-extrabold text-cyan-300">0.00</span>
+                    </div>
+                </div>
+
+                <button id="launchPlaneBtn" onclick="launchPlane()" class="btn-primary w-full py-3.5 rounded-xl font-black text-sm transition">
+                    Взлететь с острова
+                </button>
+
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Полёт автоматический. <span class="text-emerald-300 font-semibold">+монеты</span> и <span class="text-amber-300 font-semibold">×множители</span> тянут кукурузник вверх, <span class="text-rose-400 font-semibold">мины (−3 ₽)</span> тянут вниз. Приземлитесь на зелёный остров, иначе самолётик утонет!
+                </p>
+            </div>
+
+            <div class="lg:col-span-8 glass-panel rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="text-lg font-black text-white">Солнечный коридор</h2>
+                    <span id="planeStatusBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-sky-400/15 text-sky-300 border border-sky-400/30">На стартовом острове</span>
+                </div>
+                <canvas id="planeCanvas"></canvas>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // --- Shared State & Audio ---
+        const PROFILES_STORAGE_KEY = 'pivko_kazik_profiles_v1';
+        const ACTIVE_PROFILE_KEY = 'pivko_kazik_active_profile_v1';
+        let memoryProfiles = {};
+        let memoryActiveProfileKey = '';
+
+        let balance = 50.0;
+        let soundEnabled = true;
+        let winterTheme = false;
+        let audioCtx = null;
+        let currentView = 'menu';
+        let playerName = '';
+        let authMode = 'register';
+
+        // Snowfall state & canvas references
+        const snowCanvas = document.getElementById('snowfallCanvas');
+        const snowCtx = snowCanvas ? snowCanvas.getContext('2d') : null;
+        let snowflakes = [];
+        let snowAnimId = null;
+
+        function initSnowflakes() {
+            if (!snowCanvas) return;
+            snowCanvas.width = window.innerWidth;
+            snowCanvas.height = window.innerHeight;
+            snowflakes = Array.from({ length: 65 }, () => ({
+                x: Math.random() * snowCanvas.width,
+                y: Math.random() * snowCanvas.height,
+                r: 1.5 + Math.random() * 3.2,
+                vy: 0.7 + Math.random() * 1.6,
+                vx: -0.4 + Math.random() * 0.8,
+                alpha: 0.35 + Math.random() * 0.55
+            }));
+        }
+
+        function snowLoop() {
+            if (!winterTheme || !snowCanvas || !snowCtx) return;
+            if (snowCanvas.width !== window.innerWidth || snowCanvas.height !== window.innerHeight) {
+                snowCanvas.width = window.innerWidth;
+                snowCanvas.height = window.innerHeight;
+            }
+            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+            for (const f of snowflakes) {
+                f.x += f.vx;
+                f.y += f.vy;
+                if (f.y > snowCanvas.height) {
+                    f.y = -8;
+                    f.x = Math.random() * snowCanvas.width;
+                }
+                if (f.x < -10) f.x = snowCanvas.width + 10;
+                if (f.x > snowCanvas.width + 10) f.x = -10;
+                snowCtx.beginPath();
+                snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                snowCtx.fillStyle = `rgba(224, 242, 254, ${f.alpha})`;
+                snowCtx.fill();
+            }
+            snowAnimId = requestAnimationFrame(snowLoop);
+        }
+
+        function toggleWinterTheme() {
+            applyWinterThemeState(!winterTheme, true);
+        }
+
+        function normalizeProfileKey(name) {
+            return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        }
+
+        function loadProfilesMap() {
+            try {
+                const raw = window.localStorage.getItem(PROFILES_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (parsed && typeof parsed === 'object') {
+                    memoryProfiles = { ...parsed };
+                    return parsed;
+                }
+            } catch (e) {}
+            return { ...memoryProfiles };
+        }
+
+        function saveProfilesMap(map) {
+            memoryProfiles = { ...map };
+            try {
+                window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(memoryProfiles));
+            } catch (e) {}
+        }
+
+        function getActiveProfileKey() {
+            try {
+                const key = window.localStorage.getItem(ACTIVE_PROFILE_KEY);
+                if (key) return key;
+            } catch (e) {}
+            return memoryActiveProfileKey;
+        }
+
+        function setActiveProfileKey(key) {
+            memoryActiveProfileKey = key || '';
+            try {
+                if (key) {
+                    window.localStorage.setItem(ACTIVE_PROFILE_KEY, key);
+                } else {
+                    window.localStorage.removeItem(ACTIVE_PROFILE_KEY);
+                }
+            } catch (e) {}
+        }
+
+        function persistCurrentProfile() {
+            if (!playerName) return;
+            const profiles = loadProfilesMap();
+            const key = normalizeProfileKey(playerName);
+            if (!profiles[key]) return;
+            profiles[key].balance = Number(balance.toFixed(2));
+            profiles[key].winterTheme = Boolean(winterTheme);
+            profiles[key].updatedAt = Date.now();
+            saveProfilesMap(profiles);
+        }
+
+        function renderSavedProfilesChips() {
+            const wrap = document.getElementById('savedProfilesWrap');
+            const list = document.getElementById('savedProfilesList');
+            if (!wrap || !list) return;
+
+            const profiles = loadProfilesMap();
+            const entries = Object.values(profiles).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            if (!entries.length) {
+                wrap.classList.add('hidden');
+                list.innerHTML = '';
+                return;
+            }
+
+            wrap.classList.remove('hidden');
+            list.innerHTML = '';
+            entries.slice(0, 6).forEach(p => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-semibold text-slate-200 transition';
+                btn.textContent = `${p.name} (${Number(p.balance || 0).toFixed(0)})`;
+                btn.onclick = () => {
+                    setAuthMode('login');
+                    const nameInput = document.getElementById('regNameInput');
+                    const passInput = document.getElementById('regPasswordInput');
+                    if (nameInput) nameInput.value = p.name;
+                    if (passInput) passInput.focus();
+                };
+                list.appendChild(btn);
+            });
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            const isLogin = mode === 'login';
+            const regTab = document.getElementById('authTabRegister');
+            const loginTab = document.getElementById('authTabLogin');
+            const title = document.getElementById('authTitle');
+            const subtitle = document.getElementById('authSubtitle');
+            const hint = document.getElementById('regHint');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const errBox = document.getElementById('regErrorBox');
+
+            if (regTab) {
+                regTab.className = !isLogin
+                    ? 'px-2.5 py-1 rounded-md bg-cyan-400 text-slate-950'
+                    : 'px-2.5 py-1 rounded-md text-slate-300 hover:text-white';
+            }
+            if (loginTab) {
+                loginTab.className = isLogin
+                    ? 'px-2.5 py-1 rounded-md bg-cyan-400 text-slate-950'
+                    : 'px-2.5 py-1 rounded-md text-slate-300 hover:text-white';
+            }
+            if (title) title.textContent = isLogin ? 'Вход в профиль' : 'Создание профиля';
+            if (subtitle) {
+                subtitle.innerHTML = isLogin
+                    ? 'Введите имя сохранённого профиля и пароль для восстановления баланса.'
+                    : 'Введите имя и пароль. Пароль не может быть только из букв и должен содержать <span class="text-cyan-300 font-bold">67</span>.';
+            }
+            if (hint) {
+                hint.classList.toggle('hidden', isLogin);
+            }
+            if (submitBtn) {
+                submitBtn.textContent = isLogin ? 'Войти в профиль →' : 'Зарегистрироваться и войти →';
+            }
+            if (errBox) errBox.classList.add('hidden');
+            renderSavedProfilesChips();
+        }
+
+        function applyWinterThemeState(enabled, playFeedback = false) {
+            winterTheme = Boolean(enabled);
+            document.documentElement.classList.toggle('winter-theme', winterTheme);
+            const btn = document.getElementById('winterBtn');
+            if (btn) btn.setAttribute('aria-checked', String(winterTheme));
+
+            if (winterTheme) {
+                initSnowflakes();
+                if (snowCanvas) snowCanvas.classList.remove('hidden');
+                if (snowAnimId) cancelAnimationFrame(snowAnimId);
+                snowAnimId = requestAnimationFrame(snowLoop);
+                if (playFeedback) playTone(740, 0.14, 'sine', 0.06);
+            } else {
+                if (snowAnimId) {
+                    cancelAnimationFrame(snowAnimId);
+                    snowAnimId = null;
+                }
+                if (snowCanvas) snowCanvas.classList.add('hidden');
+                if (snowCtx && snowCanvas) snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+                if (playFeedback) playTone(460, 0.12, 'triangle', 0.05);
+            }
+
+            if (currentView === 'plane' && !planeFlying) {
+                drawPlaneScene(performance.now() / 1000);
+            }
+            persistCurrentProfile();
+        }
+
+        function enterSession(profile, showWelcome = true) {
+            playerName = profile.name;
+            balance = Number(profile.balance ?? 50);
+
+            setActiveProfileKey(normalizeProfileKey(playerName));
+
+            const authModal = document.getElementById('authModal');
+            if (authModal) authModal.classList.add('hidden');
+
+            const appShell = document.getElementById('appShell');
+            if (appShell) {
+                appShell.classList.remove('opacity-0', 'pointer-events-none');
+            }
+
+            const badge = document.getElementById('playerBadge');
+            if (badge) {
+                badge.textContent = playerName;
+                badge.classList.remove('hidden');
+            }
+
+            const welcomeBanner = document.getElementById('welcomeBanner');
+            const welcomeText = document.getElementById('welcomeText');
+            if (welcomeBanner && welcomeText) {
+                welcomeText.textContent = `Добро пожаловать, ${playerName}!`;
+                welcomeBanner.classList.remove('hidden');
+            }
+
+            applyWinterThemeState(Boolean(profile.winterTheme), false);
+            updateBalanceDisplay();
+
+            if (showWelcome) {
+                const overlay = document.getElementById('welcomeOverlay');
+                const overlayTitle = document.getElementById('welcomeOverlayTitle');
+                if (overlay && overlayTitle) {
+                    overlayTitle.textContent = `Добро пожаловать, ${playerName}!`;
+                    overlay.classList.remove('hidden', 'welcome-overlay-anim');
+                    void overlay.offsetWidth;
+                    overlay.classList.add('welcome-overlay-anim');
+                    setTimeout(() => {
+                        overlay.classList.add('hidden');
+                        overlay.classList.remove('welcome-overlay-anim');
+                    }, 2000);
+                }
+                playTone(660, 0.18, 'triangle', 0.09);
+            }
+        }
+
+        function logoutProfile() {
+            if (planeFlying) {
+                showToast('Дождитесь окончания полёта Самолётика перед выходом.', 'danger');
+                return;
+            }
+            persistCurrentProfile();
+            setActiveProfileKey('');
+
+            playerName = '';
+            goToMenu();
+
+            const appShell = document.getElementById('appShell');
+            if (appShell) {
+                appShell.classList.add('opacity-0', 'pointer-events-none');
+            }
+            const authModal = document.getElementById('authModal');
+            if (authModal) {
+                authModal.classList.remove('hidden');
+            }
+            const passInput = document.getElementById('regPasswordInput');
+            if (passInput) passInput.value = '';
+            setAuthMode('login');
+        }
+
+        function updateBalanceDisplay() {
+            const el = document.getElementById('balanceDisplay');
+            if (el) {
+                el.textContent = Number(balance).toFixed(2);
+            }
+            const refillWrap = document.getElementById('refillMenuWrap');
+            if (refillWrap) {
+                refillWrap.classList.toggle('hidden', balance >= 5);
+            }
+            persistCurrentProfile();
+        }
+
+        function showToast(message, type = 'info') {
+            const banner = document.getElementById('toastBanner');
+            if (!banner) return;
+            const styles = {
+                success: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200',
+                danger: 'bg-rose-500/15 border-rose-400/40 text-rose-200',
+                info: 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200'
+            };
+            banner.className = `mb-5 px-4 py-3 rounded-xl border text-sm font-semibold transition ${styles[type] || styles.info}`;
+            banner.textContent = message;
+            banner.classList.remove('hidden');
+        }
+
+        function playTone(freq = 440, duration = 0.15, type = 'sine', volume = 0.08) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return;
+                    audioCtx = new Ctx();
+                }
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(volume, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.01);
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundBtn');
+            if (btn) {
+                btn.textContent = soundEnabled ? '🔊 Звук' : '🔇 Без звука';
+            }
+            if (soundEnabled) {
+                playTone(580, 0.12, 'triangle', 0.07);
+            }
+        }
+
+        function submitRegistration(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('regNameInput');
+            const passInput = document.getElementById('regPasswordInput');
+            const errorBox = document.getElementById('regErrorBox');
+
+            const name = (nameInput?.value || '').trim().replace(/\s+/g, ' ');
+            const password = (passInput?.value || '').trim();
+
+            if (name.length < 2) {
+                errorBox.textContent = 'Введите имя длиной не менее 2 символов.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            const profiles = loadProfilesMap();
+            const key = normalizeProfileKey(name);
+
+            if (authMode === 'login') {
+                const existing = profiles[key];
+                if (!existing) {
+                    errorBox.textContent = 'Профиль с таким именем не найден. Проверьте имя или зарегистрируйтесь.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+                if (String(existing.password) !== password) {
+                    errorBox.textContent = 'Неверный пароль для этого профиля.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+                errorBox.classList.add('hidden');
+                existing.updatedAt = Date.now();
+                saveProfilesMap(profiles);
+                enterSession(existing, true);
+                return;
+            }
+
+            const lettersOnly = /^[A-Za-zА-Яа-яЁё]+$/.test(password);
+            const has67 = password.includes('67');
+            if (lettersOnly || !has67) {
+                errorBox.textContent = 'Пароль не может состоять только из букв и должен содержать 67.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+            if (profiles[key]) {
+                errorBox.textContent = 'Такой профиль уже существует — переключитесь на вкладку «Вход».';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+            const newProfile = {
+                name,
+                password,
+                balance: 50.0,
+                winterTheme: false,
+                updatedAt: Date.now()
+            };
+            profiles[key] = newProfile;
+            saveProfilesMap(profiles);
+            enterSession(newProfile, true);
+        }
+
+        // --- Navigation & Tabs ---
+        let planeFlying = false;
+
+        function switchTab(tab) {
+            const isGames = tab === 'games';
+            const tabGames = document.getElementById('tabGames');
+            const tabStandard = document.getElementById('tabStandard');
+            const gamesContent = document.getElementById('tabGamesContent');
+            const standardContent = document.getElementById('tabStandardContent');
+
+            if (tabGames) {
+                tabGames.className = isGames
+                    ? 'px-4 py-2 rounded-lg text-sm font-bold bg-cyan-400 text-slate-950 transition'
+                    : 'px-4 py-2 rounded-lg text-sm font-bold text-slate-300 hover:text-white transition';
+            }
+            if (tabStandard) {
+                tabStandard.className = !isGames
+                    ? 'px-4 py-2 rounded-lg text-sm font-bold bg-cyan-400 text-slate-950 transition'
+                    : 'px-4 py-2 rounded-lg text-sm font-bold text-slate-300 hover:text-white transition';
+            }
+            if (gamesContent) gamesContent.classList.toggle('hidden', !isGames);
+            if (standardContent) standardContent.classList.toggle('hidden', isGames);
+        }
+
+        function goToMenu() {
+            currentView = 'menu';
+            document.getElementById('menuView')?.classList.remove('hidden');
+            document.getElementById('minesView')?.classList.add('hidden');
+            document.getElementById('planeView')?.classList.add('hidden');
+            document.getElementById('menuBtn')?.classList.add('hidden');
+            const subtitle = document.getElementById('headerSubtitle');
+            if (subtitle) subtitle.textContent = 'Выберите мини-игру или откройте вкладку «Стандартные»';
+        }
+
+        function openGame(game) {
+            currentView = game;
+            document.getElementById('menuView')?.classList.add('hidden');
+            document.getElementById('menuBtn')?.classList.remove('hidden');
+            const subtitle = document.getElementById('headerSubtitle');
+
+            if (game === 'mines') {
+                document.getElementById('minesView')?.classList.remove('hidden');
+                document.getElementById('planeView')?.classList.add('hidden');
+                if (subtitle) subtitle.textContent = 'Мины 5×5 — открывайте звёзды и забирайте множитель';
+                initMinesBoardUI();
+                updateUI();
+            } else if (game === 'plane') {
+                document.getElementById('planeView')?.classList.remove('hidden');
+                document.getElementById('minesView')?.classList.add('hidden');
+                if (subtitle) subtitle.textContent = 'Самолётик — ловите бонусы и садитесь на острова';
+                resizePlaneCanvas();
+                drawPlaneScene(performance.now() / 1000);
+            }
+        }
+
+        function focusSlotsMachine() {
+            document.getElementById('slotsMachineCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function refillBalance() {
+            if (balance < 50) {
+                balance = 50;
+                updateBalanceDisplay();
+                showToast('Баланс пополнен до 50.00 монет.', 'success');
+                playTone(720, 0.16, 'triangle', 0.08);
+            }
+        }
+
+        // --- Mines Game Logic ---
+        let minesCount = 2;
+        let minesActive = false;
+        let minePositions = new Set();
+        let revealedSafe = new Set();
+
+        function initMinesBoardUI() {
+            const select = document.getElementById('minesSelect');
+            const quickRow = document.getElementById('quickMinesRow');
+            const board = document.getElementById('minesBoard');
+            if (select && select.options.length === 0) {
+                for (let n = 1; n <= 24; n++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(n);
+                    opt.textContent = `${n} мин`;
+                    if (n === minesCount) opt.selected = true;
+                    select.appendChild(opt);
+                }
+            }
+            if (quickRow && quickRow.children.length === 0) {
+                [1, 2, 3, 5, 10, 15, 24].forEach(n => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold';
+                    btn.textContent = String(n);
+                    btn.onclick = () => {
+                        if (minesActive) return;
+                        minesCount = n;
+                        if (select) select.value = String(n);
+                        updateUI();
+                    };
+                    quickRow.appendChild(btn);
+                });
+            }
+            if (board && board.children.length === 0) {
+                for (let i = 0; i < 25; i++) {
+                    const tile = document.createElement('button');
+                    tile.type = 'button';
+                    tile.className = 'mine-tile flex items-center justify-center text-xl font-black';
+                    tile.dataset.idx = String(i);
+                    tile.onclick = () => revealMineTile(i);
+                    board.appendChild(tile);
+                }
+            }
+        }
+
+        function onMinesSelectChange() {
+            if (minesActive) return;
+            const select = document.getElementById('minesSelect');
+            minesCount = Math.max(1, Math.min(24, Number(select?.value || 2)));
+            updateUI();
+        }
+
+        function stepMines(delta) {
+            if (minesActive) return;
+            minesCount = Math.max(1, Math.min(24, minesCount + delta));
+            const select = document.getElementById('minesSelect');
+            if (select) select.value = String(minesCount);
+            updateUI();
+        }
+
+        function calcMinesMultiplier(safeRevealed) {
+            if (safeRevealed <= 0) return 1;
+            let mult = 0.97;
+            for (let i = 0; i < safeRevealed; i++) {
+                mult *= (25 - i) / (25 - minesCount - i);
+            }
+            return Number(mult.toFixed(2));
+        }
+
+        function setBetFraction(mode) {
+            if (minesActive) return;
+            const input = document.getElementById('betInput');
+            let val = Math.max(1, Number(input?.value || 1));
+            if (mode === 'min') val = 1;
+            if (mode === 'half') val = Math.max(1, Math.floor(val / 2));
+            if (mode === 'double') val = Math.min(Math.max(1, Math.floor(balance)), val * 2);
+            if (mode === 'max') val = Math.max(1, Math.floor(balance));
+            if (input) input.value = String(val);
+            updateUI();
+        }
+
+        function startMinesGame() {
+            const input = document.getElementById('betInput');
+            const bet = Number(input?.value || 0);
+            if (!Number.isFinite(bet) || bet <= 0 || bet > balance) {
+                showToast('Некорректная ставка или недостаточно монет.', 'danger');
+                return;
+            }
+            balance = Number((balance - bet).toFixed(2));
+            updateBalanceDisplay();
+
+            minesActive = true;
+            revealedSafe.clear();
+            minePositions.clear();
+            while (minePositions.size < minesCount) {
+                minePositions.add(Math.floor(Math.random() * 25));
+            }
+
+            const board = document.getElementById('minesBoard');
+            if (board) {
+                Array.from(board.children).forEach(tile => {
+                    tile.className = 'mine-tile flex items-center justify-center text-xl font-black';
+                    tile.innerHTML = '';
+                    tile.disabled = false;
+                });
+            }
+
+            document.getElementById('minesStatusText').textContent = 'Раунд идёт — открывайте звёзды или забирайте выигрыш.';
+            playTone(520, 0.14, 'triangle', 0.07);
+            updateUI();
+        }
+
+        function renderMineIcon() {
+            return `<svg class="mine-svg pop-in" viewBox="0 0 64 64" fill="none">
+                <g stroke="#f1f5f9" stroke-width="3.2" stroke-linecap="round">
+                    <line x1="32" y1="6" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="58"/>
+                    <line x1="6" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="58" y2="32"/>
+                    <line x1="14" y1="14" x2="20" y2="20"/><line x1="44" y1="44" x2="50" y2="50"/>
+                    <line x1="50" y1="14" x2="44" y2="20"/><line x1="20" y1="44" x2="14" y2="50"/>
+                </g>
+                <circle cx="32" cy="32" r="16" fill="#1e293b" stroke="#fb7185" stroke-width="2.4"/>
+                <circle cx="32" cy="32" r="6" fill="#f43f5e"/>
+            </svg>`;
+        }
+
+        function renderStarIcon() {
+            return `<svg class="star-svg pop-in" viewBox="0 0 64 64" fill="none">
+                <polygon points="32,7 39.8,23.2 57.5,25.7 44.7,38.1 47.8,55.7 32,47.3 16.2,55.7 19.3,38.1 6.5,25.7 24.2,23.2" fill="#facc15" stroke="#fef9c3" stroke-width="2"/>
+            </svg>`;
+        }
+
+        function revealMineTile(idx) {
+            if (!minesActive || revealedSafe.has(idx)) return;
+            const board = document.getElementById('minesBoard');
+            const tile = board?.children[idx];
+            if (!tile) return;
+
+            if (minePositions.has(idx)) {
+                minesActive = false;
+                tile.classList.add('revealed-mine');
+                tile.innerHTML = renderMineIcon();
+                Array.from(board.children).forEach((el, i) => {
+                    el.disabled = true;
+                    if (minePositions.has(i) && i !== idx) {
+                        el.classList.add('revealed-mine', 'dimmed');
+                        el.innerHTML = renderMineIcon();
+                    }
+                });
+                document.getElementById('minesStatusText').textContent = 'Бум! Вы попали на мину.';
+                showToast('Раунд проигран — мина взорвалась.', 'danger');
+                playTone(150, 0.35, 'sawtooth', 0.11);
+                updateUI();
+                return;
+            }
+
+            revealedSafe.add(idx);
+            tile.classList.add('revealed-star');
+            tile.innerHTML = renderStarIcon();
+            tile.disabled = true;
+            playTone(640 + revealedSafe.size * 35, 0.12, 'sine', 0.07);
+
+            if (revealedSafe.size >= 25 - minesCount) {
+                cashoutMines();
+                return;
+            }
+            updateUI();
+        }
+
+        function cashoutMines() {
+            if (!minesActive || revealedSafe.size === 0) return;
+            const bet = Number(document.getElementById('betInput')?.value || 0);
+            const mult = calcMinesMultiplier(revealedSafe.size);
+            const payout = Number((bet * mult).toFixed(2));
+            balance = Number((balance + payout).toFixed(2));
+            minesActive = false;
+
+            const board = document.getElementById('minesBoard');
+            if (board) {
+                Array.from(board.children).forEach((el, i) => {
+                    el.disabled = true;
+                    if (minePositions.has(i)) {
+                        el.classList.add('revealed-mine', 'dimmed');
+                        el.innerHTML = renderMineIcon();
+                    }
+                });
+            }
+            updateBalanceDisplay();
+            document.getElementById('minesStatusText').textContent = `Вы забрали ${payout.toFixed(2)} (${mult.toFixed(2)}×).`;
+            showToast(`Выигрыш в Минах: +${payout.toFixed(2)} монет!`, 'success');
+            playTone(880, 0.22, 'triangle', 0.09);
+            updateUI();
+        }
+
+        function updateUI() {
+            const bet = Math.max(1, Number(document.getElementById('betInput')?.value || 1));
+            const currentMult = revealedSafe.size > 0 ? calcMinesMultiplier(revealedSafe.size) : 1;
+            const nextMult = calcMinesMultiplier(revealedSafe.size + 1);
+            const potential = minesActive && revealedSafe.size > 0 ? bet * currentMult : 0;
+
+            const badge = document.getElementById('minesCountBadge');
+            const boardMines = document.getElementById('boardMinesDisplay');
+            const revealedDisp = document.getElementById('revealedCountDisplay');
+            const curDisp = document.getElementById('currentMultDisplay');
+            const nextDisp = document.getElementById('nextMultDisplay');
+            const potDisp = document.getElementById('potentialPayoutDisplay');
+            const startBtn = document.getElementById('startMinesBtn');
+            const cashBtn = document.getElementById('cashoutMinesBtn');
+            const previewGrid = document.getElementById('multPreviewGrid');
+
+            if (badge) badge.textContent = String(minesCount);
+            if (boardMines) boardMines.textContent = String(minesCount);
+            if (revealedDisp) revealedDisp.textContent = String(revealedSafe.size);
+            if (curDisp) curDisp.textContent = `${currentMult.toFixed(2)}×`;
+            if (nextDisp) nextDisp.textContent = `${nextMult.toFixed(2)}×`;
+            if (potDisp) potDisp.textContent = potential.toFixed(2);
+            if (startBtn) startBtn.disabled = minesActive;
+            if (cashBtn) cashBtn.disabled = !minesActive || revealedSafe.size === 0;
+
+            if (previewGrid) {
+                previewGrid.innerHTML = '';
+                [1, 3, 5, 8, 12, 18].forEach(step => {
+                    if (step > 25 - minesCount) return;
+                    const m = calcMinesMultiplier(step);
+                    const item = document.createElement('div');
+                    item.className = 'px-2 py-1.5 rounded-lg bg-slate-900/90 border border-white/10';
+                    item.innerHTML = `<span class="text-slate-400">${step}★</span> <span class="text-cyan-300 font-bold">${m.toFixed(2)}×</span>`;
+                    previewGrid.appendChild(item);
+                });
+            }
+        }
+
+        // --- Slots Logic ---
+        let slotBet = 5;
+        let slotsSpinning = false;
+        const slotSymbols = ['🍺', '⭐', '🍋', '💎', '7️⃣'];
+
+        function setSlotBet(val) {
+            if (slotsSpinning) return;
+            slotBet = val;
+            document.getElementById('slotBetDisplay').textContent = slotBet.toFixed(2);
+            document.querySelectorAll('.slot-bet-btn').forEach(btn => {
+                const active = Number(btn.textContent) === val;
+                btn.className = active
+                    ? 'slot-bet-btn px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 text-xs font-extrabold'
+                    : 'slot-bet-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold';
+            });
+        }
+
+        function renderReelsInitial() {
+            for (let i = 0; i < 3; i++) {
+                const reel = document.getElementById(`reel${i}`);
+                if (!reel) continue;
+                reel.innerHTML = `<div class="reel-strip" style="transform: translateY(0px)"><div class="reel-cell"><span class="slot-icon-svg flex items-center justify-center text-5xl">${slotSymbols[i % slotSymbols.length]}</span></div></div>`;
+            }
+        }
+
+        function triggerSlotsFireworks() {
+            const canvas = document.getElementById('slotsFireworksCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            canvas.classList.remove('hidden');
+
+            const colors = ['#facc15', '#22d3ee', '#34d399', '#fb7185', '#c084fc'];
+            const particles = [];
+            for (let b = 0; b < 4; b++) {
+                const cx = canvas.width * (0.2 + b * 0.2);
+                const cy = canvas.height * (0.25 + (b % 2) * 0.14);
+                for (let i = 0; i < 28; i++) {
+                    const angle = (Math.PI * 2 * i) / 28 + Math.random() * 0.2;
+                    const speed = 2.5 + Math.random() * 5.5;
+                    particles.push({
+                        x: cx, y: cy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        life: 1,
+                        color: colors[(b + i) % colors.length]
+                    });
+                }
+            }
+            playTone(760, 0.22, 'triangle', 0.1);
+            setTimeout(() => playTone(980, 0.25, 'sine', 0.09), 130);
+
+            function tick() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.12;
+                    p.life -= 0.022;
+                    if (p.life > 0) {
+                        alive = true;
+                        ctx.globalAlpha = Math.max(0, p.life);
+                        ctx.fillStyle = p.color;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                ctx.globalAlpha = 1;
+                if (alive) {
+                    requestAnimationFrame(tick);
+                } else {
+                    canvas.classList.add('hidden');
+                }
+            }
+            requestAnimationFrame(tick);
+        }
+
+        function spinSlots() {
+            if (slotsSpinning) return;
+            if (slotBet > balance) {
+                showToast('Недостаточно монет для ставки в слотах.', 'danger');
+                return;
+            }
+            slotsSpinning = true;
+            balance = Number((balance - slotBet).toFixed(2));
+            updateBalanceDisplay();
+
+            const spinBtn = document.getElementById('spinBtn');
+            if (spinBtn) spinBtn.disabled = true;
+
+            const results = [
+                slotSymbols[Math.floor(Math.random() * slotSymbols.length)],
+                slotSymbols[Math.floor(Math.random() * slotSymbols.length)],
+                slotSymbols[Math.floor(Math.random() * slotSymbols.length)]
+            ];
+
+            for (let i = 0; i < 3; i++) {
+                const reel = document.getElementById(`reel${i}`);
+                if (!reel) continue;
+                reel.classList.remove('slot-win-glow');
+                const stripCells = [];
+                for (let k = 0; k < 8; k++) {
+                    stripCells.push(slotSymbols[Math.floor(Math.random() * slotSymbols.length)]);
+                }
+                stripCells.push(results[i]);
+                reel.innerHTML = `<div class="reel-strip reel-blur" style="transform: translateY(0px)">${
+                    stripCells.map(sym => `<div class="reel-cell"><span class="slot-icon-svg flex items-center justify-center text-5xl">${sym}</span></div>`).join('')
+                }</div>`;
+                const strip = reel.firstElementChild;
+                setTimeout(() => {
+                    strip.style.transform = `translateY(-${(stripCells.length - 1) * 144}px)`;
+                }, 40 + i * 110);
+            }
+
+            setTimeout(() => {
+                for (let i = 0; i < 3; i++) {
+                    document.getElementById(`reel${i}`)?.firstElementChild?.classList.remove('reel-blur');
+                }
+
+                let mult = 0;
+                if (results[0] === results[1] && results[1] === results[2]) {
+                    const table = { '🍺': 4, '⭐': 3, '🍋': 5, '💎': 8, '7️⃣': 15 };
+                    mult = table[results[0]] || 3;
+                } else if (
+                    results[0] === results[1] ||
+                    results[1] === results[2] ||
+                    results[0] === results[2]
+                ) {
+                    mult = 1.5;
+                }
+
+                const status = document.getElementById('slotStatus');
+                if (mult > 0) {
+                    const win = Number((slotBet * mult).toFixed(2));
+                    balance = Number((balance + win).toFixed(2));
+                    updateBalanceDisplay();
+                    for (let i = 0; i < 3; i++) {
+                        document.getElementById(`reel${i}`)?.classList.add('slot-win-glow');
+                    }
+                    if (status) status.innerHTML = `Выигрыш <span class="text-emerald-400 font-extrabold">+${win.toFixed(2)} (${mult}×)</span>`;
+                    triggerSlotsFireworks();
+                    showToast(`Слоты: выпало ${results.join(' ')} — выигрыш +${win.toFixed(2)}!`, 'success');
+                } else {
+                    if (status) status.textContent = `Выпало ${results.join(' ')} — попробуйте ещё раз`;
+                }
+
+                slotsSpinning = false;
+                if (spinBtn) spinBtn.disabled = false;
+            }, 950);
+        }
+
+        // --- Plane Game Logic ---
+        const planeCanvas = document.getElementById('planeCanvas');
+        const planeCtx = planeCanvas ? planeCanvas.getContext('2d') : null;
+        let planeMult = 1.0;
+        let planeBonus = 0;
+        let planeBet = 10;
+        let planeY = 180;
+        let planeVy = 0;
+        let planeObjects = [];
+        let planeAnimId = null;
+
+        function setPlaneBet(val) {
+            if (planeFlying) return;
+            const input = document.getElementById('planeBetInput');
+            if (input) input.value = String(val);
+        }
+
+        function resizePlaneCanvas() {
+            if (!planeCanvas) return;
+            const rect = planeCanvas.getBoundingClientRect();
+            planeCanvas.width = Math.max(320, Math.floor(rect.width || 640));
+            planeCanvas.height = 400;
+            planeY = planeCanvas.height * 0.56;
+        }
+
+        function updatePlaneStats() {
+            const payout = Number((planeBet * planeMult + planeBonus).toFixed(2));
+            document.getElementById('planeMultDisplay').textContent = `${planeMult.toFixed(2)}×`;
+            document.getElementById('planeBonusDisplay').textContent = planeBonus.toFixed(2);
+            document.getElementById('planePayoutDisplay').textContent = payout.toFixed(2);
+        }
+
+        function spawnPlaneWave() {
+            if (!planeCanvas) return;
+            const h = planeCanvas.height;
+            const kinds = ['plus', 'mult', 'rocket'];
+            for (let i = 0; i < 4; i++) {
+                const kind = kinds[Math.floor(Math.random() * kinds.length)];
+                planeObjects.push({
+                    x: planeCanvas.width + i * 95 + Math.random() * 40,
+                    y: 45 + Math.random() * (h - 135),
+                    kind,
+                    value: kind === 'plus' ? 4 : kind === 'mult' ? 1.2 : -3,
+                    hit: false
+                });
+            }
+        }
+
+        function drawPlaneScene(timeSec = 0) {
+            if (!planeCanvas || !planeCtx) return;
+            const w = planeCanvas.width;
+            const h = planeCanvas.height;
+            const inSpace = planeY < 75;
+
+            const sky = planeCtx.createLinearGradient(0, 0, 0, h);
+            if (inSpace) {
+                sky.addColorStop(0, '#040714');
+                sky.addColorStop(1, '#1e1b4b');
+            } else if (winterTheme) {
+                sky.addColorStop(0, '#0c4a6e');
+                sky.addColorStop(1, '#e0f2fe');
+            } else {
+                sky.addColorStop(0, '#0284c7');
+                sky.addColorStop(1, '#bae6fd');
+            }
+            planeCtx.fillStyle = sky;
+            planeCtx.fillRect(0, 0, w, h);
+
+            // Sea & islands
+            planeCtx.fillStyle = winterTheme ? '#1e3a5f' : '#0369a1';
+            planeCtx.fillRect(0, h - 42, w, 42);
+            planeCtx.fillStyle = winterTheme ? '#e2e8f0' : '#16a34a';
+            planeCtx.beginPath();
+            planeCtx.ellipse(w * 0.2, h - 40, 72, 14, 0, 0, Math.PI * 2);
+            planeCtx.ellipse(w * 0.82, h - 40, 88, 16, 0, 0, Math.PI * 2);
+            planeCtx.fill();
+
+            // Collectibles / hazards
+            for (const obj of planeObjects) {
+                if (obj.hit) continue;
+                planeCtx.save();
+                planeCtx.translate(obj.x, obj.y);
+                if (obj.kind === 'rocket' && !inSpace) {
+                    planeCtx.fillStyle = '#ef4444';
+                    planeCtx.fillRect(-18, -4, 36, 8);
+                } else {
+                    planeCtx.fillStyle = obj.kind === 'plus' ? 'rgba(16,185,129,0.75)' : obj.kind === 'mult' ? 'rgba(245,158,11,0.78)' : 'rgba(148,163,184,0.85)';
+                    planeCtx.beginPath();
+                    planeCtx.arc(0, 0, 14, 0, Math.PI * 2);
+                    planeCtx.fill();
+                    planeCtx.fillStyle = '#0f172a';
+                    planeCtx.font = 'bold 11px Inter, sans-serif';
+                    planeCtx.textAlign = 'center';
+                    planeCtx.textBaseline = 'middle';
+                    planeCtx.fillText(obj.kind === 'plus' ? '+4' : obj.kind === 'mult' ? '×1.2' : '🪨', 0, 0);
+                }
+                planeCtx.restore();
+            }
+
+            // Plane
+            const px = Math.min(160, w * 0.25);
+            planeCtx.save();
+            planeCtx.translate(px, planeY);
+            planeCtx.rotate(Math.max(-0.35, Math.min(0.35, planeVy * 0.04)));
+            planeCtx.fillStyle = '#facc15';
+            planeCtx.beginPath();
+            planeCtx.ellipse(0, 0, 26, 10, 0, 0, Math.PI * 2);
+            planeCtx.fill();
+            planeCtx.fillStyle = '#ef4444';
+            planeCtx.fillRect(-8, -16, 14, 8);
+            planeCtx.strokeStyle = '#0f172a';
+            planeCtx.lineWidth = 2.5;
+            planeCtx.beginPath();
+            planeCtx.moveTo(27, -12 + Math.sin(timeSec * 30) * 4);
+            planeCtx.lineTo(27, 12 - Math.sin(timeSec * 30) * 4);
+            planeCtx.stroke();
+            planeCtx.restore();
+        }
+
+        function launchPlane() {
+            if (planeFlying) return;
+            const bet = Number(document.getElementById('planeBetInput')?.value || 0);
+            if (!Number.isFinite(bet) || bet <= 0 || bet > balance) {
+                showToast('Недостаточно монет для полёта.', 'danger');
+                return;
+            }
+            balance = Number((balance - bet).toFixed(2));
+            updateBalanceDisplay();
+
+            planeBet = bet;
+            planeMult = 1.0;
+            planeBonus = 0;
+            planeFlying = true;
+            resizePlaneCanvas();
+            planeVy = -2.2;
+            planeObjects = [];
+            spawnPlaneWave();
+            updatePlaneStats();
+
+            const launchBtn = document.getElementById('launchPlaneBtn');
+            const badge = document.getElementById('planeStatusBadge');
+            if (launchBtn) launchBtn.disabled = true;
+            if (badge) badge.textContent = 'В полёте...';
+
+            const startTime = performance.now();
+            function frame(now) {
+                const elapsed = (now - startTime) / 1000;
+                planeVy += 0.075;
+                planeY += planeVy;
+                if (planeY < 26) {
+                    planeY = 26;
+                    planeVy = 0.4;
+                }
+
+                const px = Math.min(160, planeCanvas.width * 0.25);
+                for (const obj of planeObjects) {
+                    obj.x -= 3.6;
+                    if (!obj.hit && Math.hypot(obj.x - px, obj.y - planeY) < 30) {
+                        obj.hit = true;
+                        if (obj.kind === 'plus') {
+                            planeBonus += obj.value;
+                            planeVy = -3.4;
+                            playTone(720, 0.12, 'sine', 0.07);
+                        } else if (obj.kind === 'mult') {
+                            planeMult = Number((planeMult * obj.value).toFixed(2));
+                            planeVy = -3.8;
+                            playTone(880, 0.14, 'triangle', 0.08);
+                        } else {
+                            planeBonus = Math.max(0, planeBonus + obj.value);
+                            planeVy = 2.6;
+                            playTone(220, 0.2, 'sawtooth', 0.08);
+                        }
+                        updatePlaneStats();
+                    }
+                }
+                planeObjects = planeObjects.filter(o => o.x > -60);
+                if (planeObjects.length < 3) spawnPlaneWave();
+
+                drawPlaneScene(elapsed);
+
+                if (planeY >= planeCanvas.height - 46) {
+                    planeFlying = false;
+                    const landedOnIsland = Math.abs(px - planeCanvas.width * 0.2) < 78 || Math.abs(px - planeCanvas.width * 0.82) < 94;
+                    if (landedOnIsland || elapsed > 5.5) {
+                        const payout = Number((planeBet * planeMult + planeBonus).toFixed(2));
+                        balance = Number((balance + payout).toFixed(2));
+                        updateBalanceDisplay();
+                        if (badge) badge.textContent = `Посадка: +${payout.toFixed(2)}`;
+                        showToast(`Самолётик приземлился! Выигрыш: +${payout.toFixed(2)}`, 'success');
+                        playTone(840, 0.24, 'triangle', 0.09);
+                    } else {
+                        if (badge) badge.textContent = 'Упал в воду';
+                        showToast('Самолётик не дотянул до острова.', 'danger');
+                        playTone(150, 0.3, 'sawtooth', 0.1);
+                    }
+                    if (launchBtn) launchBtn.disabled = false;
+                    return;
+                }
+                planeAnimId = requestAnimationFrame(frame);
+            }
+            planeAnimId = requestAnimationFrame(frame);
+        }
+
+        renderReelsInitial();
+        initMinesBoardUI();
+        updateUI();
+        renderSavedProfilesChips();
+
+        try {
+            const activeKey = getActiveProfileKey();
+            const profiles = loadProfilesMap();
+            if (activeKey && profiles[activeKey]) {
+                enterSession(profiles[activeKey], false);
+            }
+        } catch (e) {}
+    </script>
+</body>
+</html>
